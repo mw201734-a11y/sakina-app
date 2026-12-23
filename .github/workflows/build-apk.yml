@@ -14,21 +14,29 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Extract project
-        run: unzip -o Sakina_Flutter_Cloud_Build.zip -d .
+        run: |
+          mkdir extracted
+          unzip -o Sakina_Flutter_Cloud_Build.zip -d extracted
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
 
+      - name: Find project
+        run: |
+          PROJECT_DIR=$(dirname "$(find extracted -name pubspec.yaml -print -quit)")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
+
       - name: Create Android platform
         run: |
-          cd sakina_flutter_project
-          flutter create --platforms=android --project-name sakina_app .
+          cd "$PROJECT_DIR"
+          rm -rf android
+          flutter create --platforms=android --project-name=sakina_app --overwrite .
 
       - name: Build APK
         run: |
-          cd sakina_flutter_project
+          cd "$PROJECT_DIR"
           flutter pub get
           flutter build apk --release
 
@@ -36,4 +44,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: sakina-release-apk
-          path: sakina_flutter_project/build/app/outputs/flutter-apk/app-release.apk
+          path: extracted/**/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
